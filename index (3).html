@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e1b4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mentelândia</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-title" content="Mentelândia">
+<meta name="description" content="Mentelândia: campo minado, caça-palavras, forca, memória e 7 erros. Grátis.">
+
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at top,#312e81,#1e1b4b 55%,#0f0d2e);color:#f8fafc;min-height:100vh;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+#app{max-width:520px;margin:0 auto}
+.head{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
+.head h1{font-size:24px}
+.head p{color:#c7d2fe;font-size:13px}
+.logo{width:56px;height:56px;flex:none}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.back{background:none;border:0;color:#22d3ee;font-size:16px;cursor:pointer;padding:6px 0;font-weight:600}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gc{background:#2e2a6b;border:0;border-radius:18px;padding:18px 10px;color:#f8fafc;cursor:pointer;box-shadow:0 6px 18px #0006;text-align:center;transition:transform .15s}
+.gc:active{transform:scale(.96)}
+.gc i{font-style:normal;font-size:34px;display:block}
+.gc b{font-size:15px;display:block;margin-top:4px}
+.gc small{color:#c7d2fe;font-size:12px}
+.btn{background:linear-gradient(135deg,#a855f7,#22d3ee);border:0;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer}
+.btn.g{background:#2e2a6b}
+.msg{text-align:center;font-weight:700;font-size:17px;min-height:28px;margin:10px 0}
+.info{color:#c7d2fe;font-size:14px}
+.board{display:grid;grid-template-columns:repeat(var(--n),auto);gap:3px;justify-content:center;touch-action:none;user-select:none;margin:8px auto}
+.c{width:min(40px,calc((100vw - 48px)/var(--n)));aspect-ratio:1;border-radius:7px;background:#3b3685;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;cursor:pointer}
+.c.e{font-size:22px}
+.c.r{background:#1f1b4f}
+.c.ok{background:#16a34a}
+.c.tmp{background:#f59e0b}
+.c.bad{background:#dc2626}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.chip{background:#2e2a6b;padding:4px 10px;border-radius:99px;font-size:13px}
+.chip.f{text-decoration:line-through;opacity:.5}
+.word{font-size:28px;letter-spacing:6px;font-weight:800;text-align:center;margin:12px 0}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:12px}
+.key{width:calc(10% - 4px);height:40px;border:0;border-radius:8px;background:#2e2a6b;color:#fff;font-weight:700;cursor:pointer}
+.key:disabled{opacity:.25}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mcard{aspect-ratio:1;border-radius:12px;background:#3b3685;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer}
+.mcard.up{background:#f8fafc}
+.mcard.done{background:#16a34a}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const A=document.getElementById('app');
+const R=n=>Math.random()*n|0;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle([...a]).slice(0,n);
+const $=s=>document.getElementById(s);
+
+const T={
+Animais:{e:['🐶','🐱','🦁','🐘','🐯','🦓','🐰','🐋'],w:['GATO','CAO','LEAO','ELEFANTE','TIGRE','ZEBRA','COELHO','BALEIA','GIRAFA']},
+Frutas:{e:['🍎','🍌','🍇','🍓','🍍','🍉','🥭','🍑'],w:['UVA','MANGA','BANANA','LARANJA','ABACAXI','MORANGO','GOIABA','PERA','MELANCIA']},
+Ciência:{e:['⚛️','🧬','🔭','🧪','🌡️','💡','🧲','🦠'],w:['ATOMO','CELULA','PLANETA','GRAVIDADE','ENERGIA','MOLECULA','NEUTRON','LASER','EVOLUCAO']},
+Geografia:{e:['🏔️','🌋','🏝️','🌊','🌵','🏜️','🌳','🌎'],w:['BRASIL','AMAZONIA','ANDES','SAHARA','OCEANO','CONTINENTE','EQUADOR','VULCAO','ILHA']},
+Esportes:{e:['⚽','🎾','🏐','🏊','🚴','♟️','🏀','🏄'],w:['FUTEBOL','TENIS','VOLEI','NATACAO','CICLISMO','XADREZ','BASQUETE','SURF','JUDO']}
+};
+
+const LOGO=`<svg class="logo" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="100" height="100" rx="26" fill="url(#g)"/><path d="M22 72V32l28 26 28-26v40" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="80" cy="20" r="7" fill="#fde047"/></svg>`;
+
+function home(){
+  const games=[['💣','Campo Minado','Lógica e estratégia','mines',0],['🔤','Caça-Palavras','Escolha um tema','ws',1],['🪢','Forca','Escolha um tema','hang',1],['🃏','Memória','Escolha um tema','mem',1],['🔍','7 Erros','Ache as diferenças','seven',0]];
+  A.innerHTML=`<div class="head">${LOGO}<div><h1>Mentelândia</h1><p>Desafie sua mente. 100% grátis</p></div></div><div class="menu">${games.map(([i,t,s,id,tp])=>`<button class="gc" onclick="${tp?`topics('${id}')`:id+'()'}"><i>${i}</i><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+}
+
+function topics(g){
+  A.innerHTML=`<div class="bar"><button class="back" onclick="home()">← Início</button><b>Escolha o tema</b></div><div class="menu">${Object.keys(T).map(k=>`<button class="gc" onclick="({ws,hang,mem})['${g}']('${k}')"><i>${T[k].e[0]}</i><b>${k}</b></button>`).join('')}</div>`;
+}
+
+function mines(){
+  const N=8,M=10;let mi,rv,fl,ov,fm,fs;
+  const nb=i=>{const r=i/N|0,c=i%N,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const x=r+a,y=c+b;if((a||b)&&x>=0&&y>=0&&x<N&&y<N)o.push(x*N+y)}return o};
+  const cnt=i=>nb(i).filter(j=>mi[j]).length;
+  const reset=()=>{mi=Array(N*N).fill(0);rv=Array(N*N).fill(0);fl=Array(N*N).fill(0);ov=0;fm=0;fs=1;draw()};
+  function open(i){if(rv[i]||fl[i]||mi[i])return;rv[i]=1;if(!cnt(i))nb(i).forEach(open)}
+  function click(i){
+    if(ov)return;
+    if(fm){fl[i]^=1;return draw()}
+    if(fl[i]||rv[i])return;
+    if(fs){fs=0;let k=0;while(k<M){const j=R(N*N);if(!mi[j]&&j!==i){mi[j]=1;k++}}}
+    if(mi[i]){ov=-1;mi.forEach((m,j)=>{if(m)rv[j]=1});return draw()}
+    open(i);
+    if(rv.filter(x=>x).length===N*N-M)ov=1;
+    draw();
+  }
+  function draw(){
+    const cols=['','#38bdf8','#4ade80','#f87171','#a78bfa','#fb923c','#2dd4bf','#f8fafc','#e879f9'];
+    A.innerHTML=`<div class="bar"><button class="back" onclick="home()">← Início</button><b>Campo Minado</b></div>
+    <div class="bar"><span class="info">💣 ${M} minas</span><button class="btn g" id="t">${fm?'🚩 Modo bandeira':'⛏️ Modo revelar'}</button><button class="btn" id="n">Novo</button></div>
+    <div class="msg">${ov==1?'🎉 Você venceu!':ov==-1?'💥 Game over!':'Toque para revelar'}</div>
+    <div class="board" style="--n:${N}">${Array.from({length:N*N},(_,i)=>{const t=rv[i]?(mi[i]?'💥':(cnt(i)||'')):(fl[i]?'🚩':'');return `<div class="c${rv[i]?' r':''}" data-i="${i}" style="color:${rv[i]?cols[cnt(i)]:''}">${t}</div>`}).join('')}</div>`;
+    A.querySelector('.board').onclick=e=>{const c=e.target.closest('.c');if(c)click(+c.dataset.i)};
+    $('t').onclick=()=>{fm^=1;draw()};
+    $('n').onclick=reset;
+  }
+  reset();
+}
+
+function ws(t){
+  const N=10,L='ABCDEFGHIJLMNOPQRSTUVXZ',D=[[0,1],[1,0],[1,1],[1,-1],[0,-1],[-1,0],[-1,-1],[-1,1]];
+  let g,W,fd,ok,st=null,pa=[];
+  const ln=(a,b)=>{const ar=a/N|0,ac=a%N,br=b/N|0,bc=b%N,dr=br-ar,dc=bc-ac;if(dr&&dc&&Math.abs(dr)!==Math.abs(dc))return null;const n=Math.max(Math.abs(dr),Math.abs(dc)),sr=Math.sign(dr),sc=Math.sign(dc),o=[];for(let i=0;i<=n;i++)o.push((ar+sr*i)*N+ac+sc*i);return o};
+  function build(){
+    g=Array(N*N).fill('');W=[];
+    for(const w of pick(T[t].w,8)){
+      if(w.length>N)continue;
+      for(let k=0;k<300;k++){
+        const[dr,dc]=D[R(8)],r=R(N),c=R(N);const ps=[];let f=1;
+        for(let s=0;s<w.length;s++){const y=r+dr*s,x=c+dc*s;if(y<0||x<0||y>=N||x>=N||(g[y*N+x]&&g[y*N+x]!==w[s])){f=0;break}ps.push(y*N+x)}
+        if(f){ps.forEach((p,s)=>g[p]=w[s]);W.push(w);break}
+      }
+    }
+    g=g.map(x=>x||L[R(L.length)]);fd=[];ok=new Set();draw();
+  }
+  const paint=()=>A.querySelectorAll('.c').forEach(x=>{const i=+x.dataset.i;x.classList.toggle('tmp',pa.includes(i)&&!ok.has(i))});
+  function end(){
+    if(st===null)return;
+    const s=pa.map(i=>g[i]).join(''),r=[...s].reverse().join('');
+    const w=W.find(x=>x===s||x===r);
+    if(w&&!fd.includes(w)){fd.push(w);pa.forEach(i=>ok.add(i))}
+    st=null;pa=[];draw();
+  }
+  window.onpointerup=end;
+  function draw(){
+    A.innerHTML=`<div class="bar"><button class="back" onclick="home()">← Início</button><b>Caça-Palavras · ${t}</b></div>
+    <div class="chips">${W.map(w=>`<span class="chip${fd.includes(w)?' f':''}">${w}</span>`).join('')}</div>
+    <div class="msg">${fd.length===W.length?'🎉 Muito bem! Você achou todas!':'Arraste o dedo sobre as letras'}</div>
+    <div class="board" style="--n:${N}">${g.map((x,i)=>`<div class="c${ok.has(i)?' ok':''}" data-i="${i}">${x}</div>`).join('')}</div>
+    <div class="bar" style="justify-content:center"><button class="btn" id="n">Novo jogo</button></div>`;
+    const b=A.querySelector('.board');
+    const cAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest?el.closest('.c'):null};
+    b.onpointerdown=e=>{const c=e.target.closest('.c');if(c){st=+c.dataset.i;pa=[st];paint()}};
+    b.onpointermove=e=>{if(st===null)return;const c=cAt(e);if(!c)return;const p=ln(st,+c.dataset.i);if(p){pa=p;paint()}};
+    $('n').onclick=build;
+  }
+  build();
+}
+
+function hang(t){
+  let w,u,e;
+  const P=['<circle cx="60" cy="42" r="11"/>','<line x1="60" y1="53" x2="60" y2="95"/>','<line x1="60" y1="62" x2="42" y2="82"/>','<line x1="60" y1="62" x2="78" y2="82"/>','<line x1="60" y1="95" x2="44" y2="125"/>','<line x1="60" y1="95" x2="76" y2="125"/>'];
+  const nw=()=>{w=pick(T[t].w,1)[0];u=[];e=0;draw()};
+  function draw(){
+    const won=[...w].every(c=>u.includes(c)),lost=e>=6,over=won||lost;
+    const svg=`<svg viewBox="0 0 120 140" width="170" stroke="#f8fafc" stroke-width="4" fill="none" stroke-linecap="round"><line x1="10" y1="136" x2="110" y2="136"/><line x1="30" y1="136" x2="30" y2="10"/><line x1="30" y1="10" x2="60" y2="10"/><line x1="60" y1="10" x2="60" y2="30"/>${P.map((p,i)=>`<g style="display:${i<e?'block':'none'}">${p}</g>`).join('')}</svg>`;
+    A.innerHTML=`<div class="bar"><button class="back" onclick="home()">← Início</button><b>Forca · ${t}</b></div>
+    <div style="display:flex;justify-content:center">${svg}</div>
+    <div class="word">${[...w].map(c=>u.includes(c)||lost?c:'_').join(' ')}</div>
+    <div class="msg">${won?'🎉 Você acertou!':lost?'💀 A palavra era '+w:'Erros: '+e+'/6'}</div>
+    <div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>`<button class="key" data-l="${c}" ${u.includes(c)||over?'disabled':''}>${c}</button>`).join('')}</div>
+    <div class="bar" style="justify-content:center;margin-top:14px"><button class="btn" id="n">Nova palavra</button></div>`;
+    A.querySelector('.keys').onclick=ev=>{const k=ev.target.closest('.key');if(k&&!k.disabled){u.push(k.dataset.l);if(!w.includes(k.dataset.l))e++;draw()}};
+    $('n').onclick=nw;
+  }
+  nw();
+}
+
+function mem(t){
+  let c,up,dn,mv,lk;
+  function draw(){
+    A.innerHTML=`<div class="bar"><button class="back" onclick="home()">← Início</button><b>Memória · ${t}</b></div>
+    <div class="info" style="text-align:center">Jogadas: ${mv}</div>
+    <div class="msg">${dn.size===16?`🎉 Parabéns! Você venceu em ${mv} jogadas`:'Encontre os pares'}</div>
+    <div class="grid4">${c.map((x,i)=>`<div class="mcard ${dn.has(i)?'done':up.includes(i)?'up':''}" data-i="${i}">${dn.has(i)||up.includes(i)?x:'❔'}</div>`).join('')}</div>
+    <div class="bar" style="justify-content:center;margin-top:14px"><button class="btn" id="n">Novo jogo</button></div>`;
+    A.querySelector('.grid4').onclick=e=>{const d=e.target.closest('.mcard');if(d)flip(+d.dataset.i)};
+    $('n').onclick=st;
+  }
+  function flip(i){
+    if(lk||up.includes(i)||dn.has(i))return;
+    up.push(i);
+    if(up.length<2)return draw();
+    mv++;lk=1;
+    const[a,b]=up;
+    if(c[a]===c[b]){dn.add(a).add(b);up=[];lk=0;draw()}
+    else{draw();setTimeout(()=>{up=[];lk=0;draw()},750)}
+  }
+  function st(){c=shuffle([...T[t].e,...T[t].e]);up=[];dn=new Set();mv=0;lk=0;draw()}
+  st();
+}
+
+function seven(){
+  const P=['🌳','🏠','🌞','☁️','🌸','🚗','🐶','🎈','🍎','⭐','🌙','🐟','🍄','🎁','🎵','🌈','🚲','🐸'];
+  let a,b,d,f;
+  const grid=(arr,cls)=>`<div class="board" style="--n:5">${arr.map((x,i)=>`<div class="c e${cls(i)}" data-i="${i}">${x}</div>`).join('')}</div>`;
+  function nw(){
+    a=Array.from({length:20},()=>P[R(P.length)]);
+    d=pick([...Array(20).keys()],7);
+    b=[...a];
+    d.forEach(i=>{const o=P.filter(x=>x!==a[i]);b[i]=o[R(o.length)]});
+    f=[];draw();
+  }
+  function draw(){
+    A.innerHTML=`<div class="bar"><button class="back" onclick="home()">← Início</button><b>7 Erros</b></div>
+    <div class="msg">${f.length===7?'🎉 Você achou os 7 erros!':`Diferenças encontradas: ${f.length}/7`}</div>
+    <div class="info" style="text-align:center">Original</div>${grid(a,()=>'')}
+    <div class="info" style="text-align:center;margin-top:12px">Toque nas 7 diferenças</div>${grid(b,i=>f.includes(i)?' ok':'')}
+    <div class="bar" style="justify-content:center;margin-top:12px"><button class="btn" id="n">Novo jogo</button></div>`;
+    A.querySelectorAll('.board')[1].onclick=e=>{
+      const c=e.target.closest('.c');if(!c)return;
+      const i=+c.dataset.i;if(f.includes(i))return;
+      if(d.includes(i)){f.push(i);draw()}
+      else{c.classList.add('bad');setTimeout(()=>c.classList.remove('bad'),400)}
+    };
+    $('n').onclick=nw;
+  }
+  nw();
+}
+
+home();
+</script>
+</body>
+</html>
