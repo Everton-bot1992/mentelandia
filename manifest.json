@@ -1,0 +1,15 @@
+{
+  "name": "Mentelândia",
+  "short_name": "Mentelândia",
+  "description": "Jogos de mente grátis: campo minado, caça-palavras, forca, memória e 7 erros.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1e1b4b",
+  "theme_color": "#1e1b4b",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
